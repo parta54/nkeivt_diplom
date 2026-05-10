@@ -1,0 +1,133 @@
+﻿<Window x:Class="Teachers.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Teachers"
+        mc:Ignorable="d"
+        Title="Вход в систему"
+        Height="550" Width="450"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Icon="icon.ico"
+        Background="#1A1A1A">
+
+    <Window.Resources>
+        <!--цветовая палитра-->
+        <SolidColorBrush x:Key="Primary" Color="#4A9EFF"/>
+        <SolidColorBrush x:Key="PrimaryHover" Color="#66B3FF"/>
+        <SolidColorBrush x:Key="BgMain" Color="#1A1A1A"/>
+        <SolidColorBrush x:Key="BgSurface" Color="#252526"/>
+        <SolidColorBrush x:Key="BgSurfaceLight" Color="#2D2D30"/>
+        <SolidColorBrush x:Key="Border" Color="#3E3E42"/>
+        <SolidColorBrush x:Key="Text" Color="#E4E4E4"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#A0A0A0"/>
+
+        <!--Кнопки-->
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource Primary}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="Margin" Value="0,6"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{StaticResource PrimaryHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--TextBox-->
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource BgSurfaceLight}"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="38"/>
+        </Style>
+
+        <!--PasswordBox-->
+        <Style TargetType="PasswordBox">
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{StaticResource BgSurfaceLight}"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Height" Value="38"/>
+        </Style>
+
+        <!--лейблы-->
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
+        </Style>
+
+        <!--вторичная кнопка-->
+        <Style x:Key="BtnSecondary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource BgSurfaceLight}"/>
+            <Setter Property="Foreground" Value="{StaticResource Text}"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="60"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!--Шапка-->
+        <Border Grid.Row="0" Background="{StaticResource BgSurface}">
+            <Border.BorderBrush>
+                <SolidColorBrush Color="#333333"/>
+            </Border.BorderBrush>
+            <Border.BorderThickness>
+                <Thickness>0,0,0,1</Thickness>
+            </Border.BorderThickness>
+            <TextBlock Text="НКЭиВТ"
+                       Foreground="{StaticResource Text}"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"/>
+        </Border>
+
+        <!-- Форма входа -->
+        <StackPanel Grid.Row="1" Margin="40" VerticalAlignment="Center">
+            <TextBlock Text="Вход в систему"
+                       Foreground="{StaticResource Text}"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       Margin="0,0,0,25"
+                       HorizontalAlignment="Center"/>
+
+            <TextBlock Text="Логин" 
+                       Style="{StaticResource Label}"
+                       Margin="0,0,0,5"/>
+            <TextBox x:Name="LoginBox" Margin="0,0,0,15" ToolTip="Введите логин"/>
+
+            <TextBlock Text="Пароль" 
+                       Style="{StaticResource Label}"
+                       Margin="0,0,0,5"/>
+            <PasswordBox x:Name="PasswordBox" Margin="0,0,0,25"/>
+
+            <Button Content="Войти" Click="Login_Click"/>
+            <Button Content="Войти как гость" Style="{StaticResource BtnSecondary}" Click="Guest_Click"/>
+            <Button Content="Регистрация" Style="{StaticResource BtnSecondary}" Click="Register_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
