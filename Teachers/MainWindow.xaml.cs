@@ -5,9 +5,11 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Text.RegularExpressions;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
@@ -15,6 +17,9 @@ using System.Windows.Shapes;
 using System.Xml.Linq;
 using Teachers.Data;
 using Teachers.Models;
+using PdfSharp.Pdf;
+using PdfSharp.Drawing;
+using Microsoft.Win32;
 
 namespace Teachers
 {
@@ -23,11 +28,13 @@ namespace Teachers
         public bool IsGuest { get; set; }
         private Teacher selectedTeacher;
         private Subject selectedSubject;
+
         private Database db = new Database(); // один экземпляр для всего окна
 
         public MainWindow()
         {
             InitializeComponent();
+            StatusComboBox.SelectedIndex = 0;
             db.Initialize(); 
             LoadTeachers();
             LoadSubjects();
@@ -60,6 +67,7 @@ namespace Teachers
             AddLessonButton.IsEnabled = false;
             AddAttendanceButton.IsEnabled = false;  
             LoadStatsButton.IsEnabled = false;
+            ExportPdf.IsEnabled = false;
             TeacherComboBox.IsEnabled = false;
             SubjectComboBox.IsEnabled = false;
             TimeBox.IsEnabled = false;
@@ -72,7 +80,6 @@ namespace Teachers
         {
             LoginWindow login = new LoginWindow();
             login.Show();
-
             this.Close();
         }
         #endregion
@@ -148,6 +155,10 @@ namespace Teachers
         {
             LoadTeachers();
         }
+        private void TeacherNameBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            e.Handled = !Regex.IsMatch(e.Text, @"^[а-яА-ЯёЁ\s-]+$");
+        }
         #endregion
 
         #region Предмет
@@ -218,6 +229,10 @@ namespace Teachers
         {
             LoadSubjects();
         }
+        private void SubjectNameBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            e.Handled = !Regex.IsMatch(e.Text, @"^[а-яА-ЯёЁ\s-]+$");
+        }
         #endregion
 
         #region Занятия
@@ -233,16 +248,15 @@ namespace Teachers
 
             DateTime date = DatePicker.SelectedDate.Value;
 
-            if (!TimeSpan.TryParseExact(TimeBox.Text, @"hh\:mm", null, out TimeSpan time))
+            if (!TimeSpan.TryParse(TimeBox.Text, out TimeSpan time))
             {
-                MessageBox.Show("введите время в формате HH:mm (18:35)");
+                MessageBox.Show("Введите время в формате ЧЧ:ММ");
                 return;
             }
 
-            // доп защита
             if (time.Hours > 23 || time.Minutes > 59)
             {
-                MessageBox.Show("некорректное время");
+                MessageBox.Show("Некорректное время");
                 return;
             }
 
@@ -262,7 +276,6 @@ namespace Teachers
             SubjectNameBox.Clear();
             TimeBox.Clear();
             DatePicker.SelectedDate = null;
-
             LoadLessons();
             LoadLessonsToComboBox();
         }
@@ -271,9 +284,47 @@ namespace Teachers
         {
             LessonsGrid.ItemsSource = db.GetLessons();
         }
-        private void TimeBox_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
+        private bool isUpdatingTime = false;
+
+        private void TimeBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
         {
-            e.Handled = !System.Text.RegularExpressions.Regex.IsMatch(e.Text, "[0-9:]");
+            //разрешаю только цифры
+            e.Handled = !char.IsDigit(e.Text, 0);
+        }
+
+        private void TimeBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (isUpdatingTime)
+                return;
+
+            isUpdatingTime = true;
+            string text = TimeBox.Text.Replace(":", "");
+            //только 4 цифры максимум
+            if (text.Length > 4)
+                text = text.Substring(0, 4);
+
+            //автоматическое добавление :
+            if (text.Length >= 3)
+                text = text.Insert(2, ":");
+            TimeBox.Text = text;
+            TimeBox.CaretIndex = TimeBox.Text.Length;
+            isUpdatingTime = false;
+        }
+
+        private void DatePicker_Loaded(object sender, RoutedEventArgs e)
+        {
+            DatePicker datePicker = sender as DatePicker;
+            var textBox = (DatePickerTextBox)
+                datePicker.Template.FindName("PART_TextBox", datePicker);
+            if (textBox != null)
+            {
+                textBox.IsReadOnly = true;
+                textBox.Focusable = false;
+            }
+        }
+        private void DatePicker_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            e.Handled = true;
         }
         #endregion
 
@@ -307,19 +358,21 @@ namespace Teachers
         #region Комбо-боксы
         private void LoadTeachersToComboBox()
         {
-            TeacherComboBox.ItemsSource = db.GetTeachers();
-            TeacherComboBox.SelectedIndex = -1;
+            Database db = new Database();
+            var teachers = db.GetTeachers();
+            TeacherComboBox.ItemsSource = teachers;
         }
-
         private void LoadLessonsToComboBox()
         {
-            LessonComboBox.ItemsSource = db.GetLessons();
-            LessonComboBox.SelectedIndex = -1;
+            Database db = new Database();
+            var lessons = db.GetLessons();
+            LessonComboBox.ItemsSource = lessons;
         }
         private void LoadSubjectsToComboBox()
         {
-            SubjectComboBox.ItemsSource = db.GetSubjects();
-            SubjectComboBox.SelectedIndex = -1;
+            Database db = new Database();
+            var subjects = db.GetSubjects();
+            SubjectComboBox.ItemsSource = subjects;
         }
         #endregion
 
@@ -328,7 +381,240 @@ namespace Teachers
         {
             StatsGrid.ItemsSource = db.GetAttendanceStats();
         }
-        #endregion
+        private void ExportPdf_Click(object sender, RoutedEventArgs e)
+        {
+            if (StatsGrid.ItemsSource == null)
+            {
+                MessageBox.Show("Сначала загрузите статистику.");
+                return;
+            }
 
+            SaveFileDialog saveFileDialog = new SaveFileDialog
+            {
+                Filter = "PDF файл (*.pdf)|*.pdf",
+                FileName = "ОтчетПосещаемости.pdf"
+            };
+
+            if (saveFileDialog.ShowDialog() != true)
+                return;
+
+            try
+            {
+                PdfDocument document = new PdfDocument();
+                document.Info.Title = "Отчет по посещаемости преподавателей";
+
+                PdfPage page = document.AddPage();
+                page.Size = PdfSharp.PageSize.A4;
+
+                XGraphics gfx = XGraphics.FromPdfPage(page);
+
+                XFont titleFont = new XFont("Times New Roman", 16);
+                XFont headerFont = new XFont("Times New Roman", 12);
+                XFont textFont = new XFont("Times New Roman", 11);
+
+                double y = 40;
+
+                // Заголовок
+                gfx.DrawString(
+                    "НКЭиВТ",
+                    titleFont,
+                    XBrushes.Black,
+                    new XRect(0, y, page.Width, 30),
+                    XStringFormats.TopCenter);
+
+                y += 35;
+
+                gfx.DrawString(
+                    "Отчет по посещаемости преподавателей",
+                    headerFont,
+                    XBrushes.Black,
+                    new XRect(0, y, page.Width, 20),
+                    XStringFormats.TopCenter);
+
+                y += 35;
+
+                gfx.DrawString(
+                    "Дата формирования: " +
+                    DateTime.Now.ToString("dd.MM.yyyy HH:mm"),
+                    textFont,
+                    XBrushes.Black,
+                    40,
+                    y);
+
+                y += 35;
+
+                // Таблица
+                double tableX = 20;
+                double rowHeight = 25;
+
+                double colTeacher = 250;
+                double colTotal = 65;
+                double colMissed = 65;
+                double colPresent = 95;
+                double colLate = 65;
+
+                double tableWidth =
+                    colTeacher +
+                    colTotal +
+                    colMissed +
+                    colPresent +
+                    colLate;
+
+                // Заголовок таблицы
+                gfx.DrawRectangle(
+                    XPens.Black,
+                    tableX,
+                    y,
+                    tableWidth,
+                    rowHeight);
+
+                gfx.DrawString(
+                    "Преподаватель",
+                    headerFont,
+                    XBrushes.Black,
+                    new XRect(tableX, y, colTeacher, rowHeight),
+                    XStringFormats.Center);
+
+                gfx.DrawString(
+                    "Всего",
+                    headerFont,
+                    XBrushes.Black,
+                    new XRect(tableX + colTeacher, y, colTotal, rowHeight),
+                    XStringFormats.Center);
+
+                gfx.DrawString(
+                    "Пропуски",
+                    headerFont,
+                    XBrushes.Black,
+                    new XRect(tableX + colTeacher + colTotal, y, colMissed, rowHeight),
+                    XStringFormats.Center);
+
+                gfx.DrawString(
+                    "Присутствовал",
+                    headerFont,
+                    XBrushes.Black,
+                    new XRect(tableX + colTeacher + colTotal + colMissed, y, colPresent, rowHeight),
+                    XStringFormats.Center);
+
+                gfx.DrawString(
+                    "Опоздал",
+                    headerFont,
+                    XBrushes.Black,
+                    new XRect(tableX + colTeacher + colTotal + colMissed + colPresent, y, colLate, rowHeight),
+                    XStringFormats.Center);
+
+                y += rowHeight;
+
+                // Данные
+                foreach (dynamic row in StatsGrid.ItemsSource)
+                {
+                    if (y > 760)
+                    {
+                        page = document.AddPage();
+                        gfx = XGraphics.FromPdfPage(page);
+                        y = 40;
+                    }
+
+                    gfx.DrawRectangle(
+                        XPens.Black,
+                        tableX,
+                        y,
+                        tableWidth,
+                        rowHeight);
+
+                    // Вертикальные разделители
+                    gfx.DrawLine(
+                        XPens.Black,
+                        tableX + colTeacher,
+                        y,
+                        tableX + colTeacher,
+                        y + rowHeight);
+
+                    gfx.DrawLine(
+                        XPens.Black,
+                        tableX + colTeacher + colTotal,
+                        y,
+                        tableX + colTeacher + colTotal,
+                        y + rowHeight);
+
+                    gfx.DrawLine(
+                        XPens.Black,
+                        tableX + colTeacher + colTotal + colMissed,
+                        y,
+                        tableX + colTeacher + colTotal + colMissed,
+                        y + rowHeight);
+
+                    gfx.DrawLine(
+                        XPens.Black,
+                        tableX + colTeacher + colTotal + colMissed + colPresent,
+                        y,
+                        tableX + colTeacher + colTotal + colMissed + colPresent,
+                        y + rowHeight);
+
+                    gfx.DrawString(
+                        row.Teacher?.ToString() ?? "",
+                        textFont,
+                        XBrushes.Black,
+                        new XRect(tableX, y, colTeacher, rowHeight),
+                        XStringFormats.CenterLeft);
+
+                    gfx.DrawString(
+                        row.Total?.ToString() ?? "",
+                        textFont,
+                        XBrushes.Black,
+                        new XRect(tableX + colTeacher, y, colTotal, rowHeight),
+                        XStringFormats.Center);
+
+                    gfx.DrawString(
+                        row.Missed?.ToString() ?? "",
+                        textFont,
+                        XBrushes.Black,
+                        new XRect(tableX + colTeacher + colTotal, y, colMissed, rowHeight),
+                        XStringFormats.Center);
+
+                    gfx.DrawString(
+                        row.Present?.ToString() ?? "",
+                        textFont,
+                        XBrushes.Black,
+                        new XRect(tableX + colTeacher + colTotal + colMissed, y, colPresent, rowHeight),
+                        XStringFormats.Center);
+
+                    gfx.DrawString(
+                        row.Late?.ToString() ?? "",
+                        textFont,
+                        XBrushes.Black,
+                        new XRect(tableX + colTeacher + colTotal + colMissed + colPresent, y, colLate, rowHeight),
+                        XStringFormats.Center);
+
+                    y += rowHeight;
+                }
+
+                y += 30;
+
+                gfx.DrawString(
+                    "Отчет сформирован автоматически системой учета посещаемости преподавателей.",
+                    textFont,
+                    XBrushes.Black,
+                    40,
+                    y);
+
+                document.Save(saveFileDialog.FileName);
+
+                MessageBox.Show(
+                    "PDF успешно сохранён!",
+                    "Успех",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.Message,
+                    "Ошибка",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+        #endregion
     }
 }

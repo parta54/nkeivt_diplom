@@ -159,7 +159,7 @@ namespace Teachers.Data
             {
                 connection.Open();
                 var command = connection.CreateCommand();
-                command.CommandText = @"SELECT Lessons.Id,Teachers.Name,Subjects.Name,Lessons.DateTime FROM Lessons JOIN Teachers ON Lessons.TeacherId = Teachers.Id JOIN Subjects ON Lessons.SubjectId = Subjects.Id";
+                command.CommandText = @"SELECT Lessons.Id,Teachers.Name,Subjects.Name,Lessons.DateTime FROM Lessons JOIN Teachers ON Lessons.TeacherId = Teachers.Id JOIN Subjects ON Lessons.SubjectId = Subjects.Id ORDER BY Lessons.DateTime DESC";
                 using (var reader = command.ExecuteReader())
                 {
                     while (reader.Read())
@@ -217,7 +217,7 @@ namespace Teachers.Data
             {
                 connection.Open();
                 var command = connection.CreateCommand();
-                command.CommandText = @"SELECT Teachers.Name,COUNT(Attendance.Id) as TotalLessons, SUM(CASE WHEN Attendance.Status = 'Не был' THEN 1 ELSE 0 END) as Missed, SUM(CASE WHEN Attendance.Status = 'Был' THEN 1 ELSE 0 END) as Present FROM Attendance JOIN Lessons ON Attendance.LessonId = Lessons.Id JOIN Teachers ON Lessons.TeacherId = Teachers.Id GROUP BY Teachers.Name";
+                command.CommandText = @"SELECT Teachers.Name,COUNT(Attendance.Id) as TotalLessons, SUM(CASE WHEN Attendance.Status = 'Не был' THEN 1 ELSE 0 END) as Missed, SUM(CASE WHEN Attendance.Status = 'Был' THEN 1 ELSE 0 END) as Present, SUM(CASE WHEN Attendance.Status = 'Опоздал' THEN 1 ELSE 0 END) as Late FROM Attendance JOIN Lessons ON Attendance.LessonId = Lessons.Id JOIN Teachers ON Lessons.TeacherId = Teachers.Id GROUP BY Teachers.Name";
                 using (var reader = command.ExecuteReader())
                 {
                     while (reader.Read())
@@ -227,7 +227,8 @@ namespace Teachers.Data
                             Teacher = reader.GetString(0),
                             Total = reader.GetInt32(1),
                             Missed = reader.GetInt32(2),
-                            Present = reader.GetInt32(3)
+                            Present = reader.GetInt32(3),
+                            Late = reader.GetInt32(4)
                         });
                     }
                 }

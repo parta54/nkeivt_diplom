@@ -278,7 +278,7 @@
                         <StackPanel Orientation="Horizontal">
                             <StackPanel Margin="0,0,14,0">
                                 <TextBlock Text="ФИО преподавателя" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="TeacherNameBox" Width="240"/>
+                                <TextBox x:Name="TeacherNameBox" Width="240" PreviewTextInput="TeacherNameBox_PreviewTextInput"/>
                             </StackPanel>
 
                             <StackPanel VerticalAlignment="Bottom">
@@ -308,6 +308,9 @@
                             CornerRadius="6">
                         <DataGrid x:Name="TeachersGrid"
                                   CanUserAddRows="False"
+                                  CanUserResizeColumns="False"
+                                  CanUserReorderColumns="False"
+                                  HorizontalScrollBarVisibility="Disabled"
                                   AutoGenerateColumns="False"
                                   SelectionChanged="TeachersGrid_SelectionChanged"
                                   IsReadOnly="True">
@@ -338,7 +341,7 @@
                         <StackPanel Orientation="Horizontal">
                             <StackPanel Margin="0,0,14,0">
                                 <TextBlock Text="Название предмета" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="SubjectNameBox" Width="240"/>
+                                <TextBox x:Name="SubjectNameBox" Width="240" PreviewTextInput="SubjectNameBox_PreviewTextInput"/>
                             </StackPanel>
 
                             <StackPanel VerticalAlignment="Bottom">
@@ -368,6 +371,9 @@
                             CornerRadius="6">
                         <DataGrid x:Name="SubjectsGrid"
                                   CanUserAddRows="False"
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  CanUserResizeColumns="False"
+                                  CanUserReorderColumns="False"
                                   AutoGenerateColumns="False"
                                   SelectionChanged="SubjectsGrid_SelectionChanged"
                                   IsReadOnly="True">
@@ -398,25 +404,25 @@
                         <StackPanel Orientation="Horizontal">
                             <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="Преподаватель" Style="{StaticResource Label}"/>
-                                <ComboBox x:Name="TeacherComboBox" Width="170"
+                                <ComboBox x:Name="TeacherComboBox" Width="170"  Margin="0,0,10,0" Text="Преподаватель" IsEditable="True" IsReadOnly="True"
                                           DisplayMemberPath="Name" SelectedValuePath="Id" Foreground="Black"/>
                             </StackPanel>
 
                             <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="Предмет" Style="{StaticResource Label}"/>
-                                <ComboBox x:Name="SubjectComboBox" Width="150"
+                                <ComboBox x:Name="SubjectComboBox" Width="150"  Margin="0,0,10,0" Text="Предмет" IsEditable="True" IsReadOnly="True"
                                           DisplayMemberPath="Name" SelectedValuePath="Id" Foreground="Black"/>
                             </StackPanel>
 
                             <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="Дата" Style="{StaticResource Label}"/>
-                                <DatePicker x:Name="DatePicker" Width="130" Foreground="Black" FontSize="12"/>
+                                <DatePicker x:Name="DatePicker" Width="140" Height="45" Margin="0,0,10,0" Loaded="DatePicker_Loaded" Foreground="Black" FontSize="14" PreviewKeyDown="DatePicker_PreviewKeyDown"/>
                             </StackPanel>
 
                             <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="Время" Style="{StaticResource Label}"/>
-                                <TextBox x:Name="TimeBox" Width="90"
-                                         PreviewTextInput="TimeBox_PreviewTextInput"
+                                <TextBox x:Name="TimeBox" Width="90" MaxLength="5" Height="45" FontSize="14"
+                                         PreviewTextInput="TimeBox_PreviewTextInput" TextChanged="TimeBox_TextChanged"
                                          ToolTip="Формат: 14:30"/>
                             </StackPanel>
 
@@ -437,6 +443,9 @@
                             CornerRadius="6">
                         <DataGrid x:Name="LessonsGrid"
                                   CanUserAddRows="False"
+                                  CanUserResizeColumns="False"
+                                  CanUserReorderColumns="False"
+                                  HorizontalScrollBarVisibility="Disabled"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True">
                             <DataGrid.Columns>
@@ -469,14 +478,15 @@
                         <StackPanel Orientation="Horizontal">
                             <StackPanel Margin="0,0,14,0">
                                 <TextBlock Text="Занятие" Style="{StaticResource Label}"/>
-                                <ComboBox x:Name="LessonComboBox" Width="300"
+                                <ComboBox x:Name="LessonComboBox" Width="300" Margin="0,0,10,0" Text="Занятие" IsEditable="True" IsReadOnly="True" 
                                           DisplayMemberPath="Display" SelectedValuePath="Id" Foreground="Black"/>
                             </StackPanel>
 
                             <StackPanel Margin="0,0,14,0">
                                 <TextBlock Text="Статус" Style="{StaticResource Label}"/>
-                                <ComboBox x:Name="StatusComboBox" Width="120" Foreground="Black">
+                                <ComboBox x:Name="StatusComboBox" Width="120" Foreground="Black" Margin="0,0,10,0">
                                     <ComboBoxItem Content="Был" Foreground="Black"/>
+                                    <ComboBoxItem Content="Опоздал" Foreground="Black"/>
                                     <ComboBoxItem Content="Не был" Foreground="Black"/>
                                 </ComboBox>
                             </StackPanel>
@@ -498,6 +508,9 @@
                             CornerRadius="6">
                         <DataGrid x:Name="AttendanceGrid"
                                   CanUserAddRows="False"
+                                  CanUserResizeColumns="False"
+                                  CanUserReorderColumns="False"
+                                  HorizontalScrollBarVisibility="Disabled"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True">
                             <DataGrid.Columns>
@@ -527,10 +540,17 @@
                             CornerRadius="6"
                             Padding="14"
                             Margin="0,0,0,10">
-                        <Button x:Name="LoadStatsButton" 
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button x:Name="LoadStatsButton" 
                                 Content="Обновить статистику"
                                 Width="180"
                                 Click="LoadStats_Click"/>
+                            <Button x:Name="ExportPdf" 
+                                Content="Экспорт в PDF"
+                                Click="ExportPdf_Click"
+                                Width="150"
+                                Margin="100,0,0,0"/>
+                        </StackPanel>
                     </Border>
 
                     <Border Grid.Row="1"
@@ -540,6 +560,9 @@
                             CornerRadius="6">
                         <DataGrid x:Name="StatsGrid"
                                   CanUserAddRows="False"
+                                  CanUserResizeColumns="False"
+                                  CanUserReorderColumns="False"
+                                  HorizontalScrollBarVisibility="Disabled"
                                   AutoGenerateColumns="False"
                                   IsReadOnly="True">
                             <DataGrid.Columns>
@@ -547,6 +570,7 @@
                                 <DataGridTextColumn Header="Всего занятий" Binding="{Binding Total}" Width="110"/>
                                 <DataGridTextColumn Header="Пропуски" Binding="{Binding Missed}" Width="90"/>
                                 <DataGridTextColumn Header="Присутствовал" Binding="{Binding Present}" Width="110"/>
+                                <DataGridTextColumn Header="Опоздал" Binding="{Binding Late}" Width="90"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
